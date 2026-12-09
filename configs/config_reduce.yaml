@@ -1,0 +1,22 @@
+# DVF, reduced-resolution data. Usage:
+#   python train/dvf_solver.py --config configs/config_reduce.yaml
+
+mode: reduce
+sensor: WV3
+seed: 0
+device: cuda:0
+
+# Hyperparameters (Section 4 of the paper). lam_spat is lambda_1 (0.002 for QB),
+# lam_ddmp is lambda_2, optw_lr is beta, optX_lr is alpha.
+lam_spat: 0.001
+lam_ddmp: 0.1
+init_epochs: 6000
+train_epochs: 3000
+init_lr: 0.0005
+optw_lr: 0.0005
+optX_lr: 0.5
+
+init_model: DCFNet
+work_dir: ./outputs/dvf
+data_dir: ./Data/ori_data
+xnet_dir: ./Data/xnet_data
