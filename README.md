@@ -49,6 +49,7 @@ python train/dvf_solver.py --mode reduce --sensor WV3
 2. **交替优化阶段**（T 次迭代）：
    - **图像步**（Eq. 17–18）：固定 W_t 和 S_t，对 X 做一步梯度下降；P̃ = X ×₃ S_t 对 X 可导
    - **网络步**（Eq. 19）：固定 X，用 Adam 同时更新 Θ 和光谱响应 S
+   - **光谱响应 S**：1×C 行向量（Eq. 5），实现在 `train/dvf_solver.py` 的 `SpectralResponse`，不属于调制网络 f_Θ 的参数
 
 **损失函数：**
 ```

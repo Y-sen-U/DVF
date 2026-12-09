@@ -204,18 +204,16 @@ class NewNet(nn.Module):
             self.res3,
             self.res4,
         )
-        self.vector = nn.Parameter(torch.diag(torch.randn(self.spectral_num)))
         init_weights(self.backbone, self.conv1, self.conv3)  # state initialization, important!
         self.apply(init_weights)
 
     def forward(self, x, y):  # x lms y pan
-        out_pan = torch.matmul(x.squeeze(0).permute(1,2,0), self.vector)
         pan_concat = y.repeat(1, self.spectral_num, 1, 1)  # Bsx8x64x64
         input = torch.sub(pan_concat, x)  # Bsx8x64x64
         rs = self.relu(self.conv1(input))  # Bsx32x64x64
         rs = self.backbone(rs)  # ResNet's backbone!
         w = self.relu(self.conv3(rs))  # Bsx8x64x64
-        return out_pan[None,:].permute(0,3,1,2),w
+        return w  # modulation tensor only; S lives in train/dvf_solver.py (SpectralResponse, 1 x C)
     
 class MyFusionNet(nn.Module):
     def __init__(self, spectral_num, channel=32):
@@ -239,7 +237,6 @@ class MyFusionNet(nn.Module):
             self.res3,
             self.res4,
         )
-        self.vector = nn.Parameter(torch.diag(torch.randn(self.spectral_num)))
         init_weights(self.backbone, self.conv1, self.conv3)  # state initialization, important!
         self.apply(init_weights)
 
@@ -251,9 +248,8 @@ class MyFusionNet(nn.Module):
         rs = self.backbone(rs)  # ResNet's backbone!
         w = self.relu(self.conv3(rs))  # Bsx8x64x64
         output = w*x_net
-        out_pan = torch.matmul(output.squeeze(0).permute(1,2,0), self.vector)
 
-        return output,out_pan[None,:].permute(0,3,1,2),w
+        return output, w
 
 
 
@@ -268,7 +264,6 @@ class SimpleNet(nn.Module):
                                bias=True)
         self.simd = nn.Sigmoid()
         self.relu = nn.ReLU(inplace=True)
-        self.vector = nn.Parameter(torch.diag(torch.randn(8)))
         init_weights(self.conv1,self.conv2,self.conv3)  # state initialization, important!
         self.apply(init_weights)
 
@@ -277,8 +272,7 @@ class SimpleNet(nn.Module):
         w = self.relu(self.conv2(input))
         w = self.simd(self.conv3(w))
         output = w*x_net
-        out_pan = torch.matmul(output.squeeze(0).permute(1,2,0), self.vector)
-        return output,out_pan[None,:].permute(0,3,1,2),w
+        return output, w
 
 class DepthwiseSeparableConv(nn.Module):
     def __init__(self, in_channels, out_channels, kernel_size=3, padding=1):
@@ -347,7 +341,6 @@ class UNet(nn.Module):
     def __init__(self, n_channels, n_classes):
         super(UNet, self).__init__()
         self.n_channels = n_channels
-        self.vector = nn.Parameter(torch.diag(torch.randn(self.n_channels)))
 
         # 适当增加通道数
         self.inc = DoubleConv(n_channels, 32)
@@ -363,7 +356,6 @@ class UNet(nn.Module):
         self.apply(init_weights)
 
     def forward(self, x, y):
-        out_pan = torch.matmul(x.squeeze(0).permute(1, 2, 0), self.vector)
         pan_concat = y.repeat(1, self.n_channels, 1, 1)
         input = torch.sub(pan_concat, x)
         x1 = self.inc(input)
@@ -375,7 +367,7 @@ class UNet(nn.Module):
         x = self.up3(x, x1)
         logits = self.outc(x)
         w = self.relu(logits)
-        return out_pan[None, :].permute(0, 3, 1, 2), w
+        return w
 
     
     

@@ -103,7 +103,7 @@ def run_one_sample(args, C, lrms, pan, lrms_up, Xnet, blur, down, psnr_fn, logge
     # Stage 1: initialization (Eq. 15); S is not part of this loss and keeps its random init.
     opt = Adam(params, lr=args.init_lr)
     for i in range(args.init_epochs):
-        _, W = wnet(Xnet, pan)
+        W = wnet(Xnet, pan)
         loss = torch.norm(lrms_up - W * blur(Xnet))
         opt.zero_grad(set_to_none=True)
         loss.backward()
@@ -120,7 +120,7 @@ def run_one_sample(args, C, lrms, pan, lrms_up, Xnet, blur, down, psnr_fn, logge
         # Image step: W_t is fixed, S_t is fixed, P~ = X x_3 S_t is differentiated with X.
         X = Xopt()
         with torch.no_grad():
-            W = wnet(X, pan)[1]
+            W = wnet(X, pan)
         loss, _ = objective(X, W, sresp(X, detach_S=True), lrms, pan, Xnet, blur, down,
                             args.lam_spat, args.lam_ddmp)
         optX.zero_grad(set_to_none=True)
@@ -129,7 +129,7 @@ def run_one_sample(args, C, lrms, pan, lrms_up, Xnet, blur, down, psnr_fn, logge
 
         # Network step: X is fixed; Theta and S are updated together.
         X = Xopt().detach()
-        W = wnet(X, pan)[1]
+        W = wnet(X, pan)
         loss, (l_rec, l_spat, l_ddmp) = objective(X, W, sresp(X), lrms, pan, Xnet, blur, down,
                                                   args.lam_spat, args.lam_ddmp)
         opt.zero_grad(set_to_none=True)
